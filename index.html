@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>脳みそ起動＆出発タイムリミット</title>
+  <style>
+    :root {
+      --bg-sleepy: #0f172a;
+      --card-sleepy: #1e293b;
+      --text-sleepy: #f8fafc;
+      --muted-sleepy: #94a3b8;
+      --accent-sleepy: #38bdf8;
+      --btn-bg: #334155;
+      --btn-border: #475569;
+
+      --bg-awake: #eff6ff;
+      --card-awake: #ffffff;
+      --text-awake: #0f172a;
+      --muted-awake: #475569;
+      --accent-awake: #0284c7;
+
+      --success: #16a34a;
+      --warning: #ea580c;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg-sleepy);
+      color: var(--text-sleepy);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      transition: background-color 0.4s ease, color 0.4s ease;
+      user-select: none;
+    }
+
+    body.awake {
+      background-color: var(--bg-awake);
+      color: var(--text-awake);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    /* ヘッダー：現在時刻＆目標時刻設定 */
+    .header-card {
+      background-color: var(--card-sleepy);
+      border-radius: 20px;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: background-color 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    body.awake .header-card {
+      background-color: var(--card-awake);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .app-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--accent-sleepy);
+      margin-bottom: 4px;
+    }
+
+    body.awake .app-label {
+      color: var(--accent-awake);
+    }
+
+    .now-time {
+      font-size: 2.2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .target-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .target-display {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .target-display span {
+      font-size: 1.35rem;
+      color: var(--accent-sleepy);
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.awake .target-display span {
+      color: var(--accent-awake);
+    }
+
+    .adjust-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-adjust {
+      touch-action: manipulation;
+      background-color: var(--btn-bg);
+      color: var(--text-sleepy);
+      border: 2px solid var(--btn-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    body.awake .btn-adjust {
+      background-color: #f1f5f9;
+      color: var(--text-awake);
+      border-color: #cbd5e1;
+    }
+
+    .btn-adjust:active {
+      transform: scale(0.95);
+    }
+
+    /* メインカード */
+    .main-card {
+      background-color: var(--card-sleepy);
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: background-color 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    body.awake .main-card {
+      background-color: var(--card-awake);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 計算問題モード */
+    .quiz-guide {
+      font-size: 1rem;
+      color: var(--muted-sleepy);
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .quiz-formula {
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      margin: 12px 0 24px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn-choice {
+      touch-action: manipulation;
+      width: 100%;
+      min-height: 72px;
+      font-size: 2rem;
+      font-weight: 800;
+      border-radius: 18px;
+      border: 2px solid var(--btn-border);
+      background-color: var(--btn-bg);
+      color: var(--text-sleepy);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-choice:active {
+      transform: scale(0.97);
+    }
+
+    .btn-choice.wrong {
+      background-color: #7f1d1d;
+      border-color: #ef4444;
+      animation: shake 0.3s ease;
+    }
+
+    .feedback-msg {
+      min-height: 28px;
+      margin-top: 16px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    /* 起床完了モード */
+    .awake-badge {
+      display: inline-block;
+      background-color: #dcfce7;
+      color: #15803d;
+      font-size: 1.25rem;
+      font-weight: 900;
+      padding: 8px 20px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .limit-lead {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--muted-awake);
+    }
+
+    .limit-main {
+      margin: 14px 0;
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1.15;
+      color: var(--accent-awake);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .limit-main.urgent {
+      color: var(--danger);
+    }
+
+    .limit-main.caution {
+      color: var(--warning);
+    }
+
+    .limit-sub {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--muted-awake);
+      margin-bottom: 24px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-retry {
+      touch-action: manipulation;
+      width: 100%;
+      min-height: 56px;
+      border-radius: 16px;
+      border: 2px solid #cbd5e1;
+      background-color: #f8fafc;
+      color: #334155;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-retry:active {
+      transform: scale(0.97);
+    }
+
+    /* フッター */
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted-sleepy);
+      padding-top: 12px;
+      line-height: 1.5;
+    }
+
+    body.awake footer {
+      color: var(--muted-awake);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 上部：現在時刻と家を出る時刻設定 -->
+    <header class="header-card">
+      <div class="app-label">脳みそ起動＆出発タイムリミット</div>
+      <div id="nowTime" class="now-time">--:--:--</div>
+      <div class="target-row">
+        <div class="target-display">家を出る時間 <span id="targetTimeText">8:00</span></div>
+        <div class="adjust-group">
+          <button type="button" id="btnMinus" class="btn-adjust" aria-label="出発時間を10分早める">−10分</button>
+          <button type="button" id="btnPlus" class="btn-adjust" aria-label="出発時間を10分遅らせる">＋10分</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 中央：状態1（計算問題） -->
+    <main id="quizSection" class="main-card">
+      <div class="quiz-guide">タップで脳を起動しよう！</div>
+      <div id="quizFormula" class="quiz-formula">-- + -- = ?</div>
+      <div id="choicesContainer" class="choices">
+        <!-- JSで3択ボタンを生成 -->
+      </div>
+      <div id="feedbackMsg" class="feedback-msg"></div>
+    </main>
+
+    <!-- 中央：状態2（起床完了＆残り時間） -->
+    <main id="awakeSection" class="main-card hidden">
+      <div class="awake-badge">起床完了！</div>
+      <div id="limitLead" class="limit-lead">家を出る時間（8:00）まで</div>
+      <div id="limitMain" class="limit-main">あと --分</div>
+      <div id="limitSub" class="limit-sub">詳細：--</div>
+      <button type="button" id="btnRetry" class="btn-retry">もう一問解いてシャキッとする</button>
+    </main>
+  </div>
+
+  <footer>
+    外部送信なし・ログイン不要・端末内だけで動作します（SDGs 目標3.4）
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "morning_wake_target_minutes";
+      const DEFAULT_TARGET_MINUTES = 8 * 60; // 8:00
+
+      let targetMinutes = loadTargetMinutes();
+      let currentAnswer = 0;
+      let isAwake = false;
+
+      const nowTimeEl = document.getElementById("nowTime");
+      const targetTimeTextEl = document.getElementById("targetTimeText");
+      const btnMinus = document.getElementById("btnMinus");
+      const btnPlus = document.getElementById("btnPlus");
+
+      const quizSection = document.getElementById("quizSection");
+      const quizFormulaEl = document.getElementById("quizFormula");
+      const choicesContainer = document.getElementById("choicesContainer");
+      const feedbackMsgEl = document.getElementById("feedbackMsg");
+
+      const awakeSection = document.getElementById("awakeSection");
+      const limitLeadEl = document.getElementById("limitLead");
+      const limitMainEl = document.getElementById("limitMain");
+      const limitSubEl = document.getElementById("limitSub");
+      const btnRetry = document.getElementById("btnRetry");
+
+      function loadTargetMinutes() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved !== null) {
+            const parsed = Number(saved);
+            if (Number.isInteger(parsed) && parsed >= 0 && parsed < 1440) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // ストレージ無効環境でもデフォルト値で動作させる
+        }
+        return DEFAULT_TARGET_MINUTES;
+      }
+
+      function saveTargetMinutes(minutes) {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(minutes));
+        } catch (e) {
+          // 無視
+        }
+      }
+
+      function formatTimeHM(totalMinutes) {
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        return h + ":" + String(m).padStart(2, "0");
+      }
+
+      function updateTargetDisplay() {
+        targetTimeTextEl.textContent = formatTimeHM(targetMinutes);
+      }
+
+      function adjustTarget(delta) {
+        targetMinutes = (targetMinutes + delta + 1440) % 1440;
+        saveTargetMinutes(targetMinutes);
+        updateTargetDisplay();
+        updateClockAndCountdown();
+      }
+
+      // 計算問題の生成（繰り上がり2桁足し算 / 繰り下がり2桁引き算 / 2桁×1桁）
+      function generateQuiz() {
+        feedbackMsgEl.textContent = "";
+        const type = Math.floor(Math.random() * 3);
+        let a, b, answer, operator;
+
+        if (type === 0) {
+          // 必ず繰り上がりがある 2桁 + 2桁
+          const a1 = Math.floor(Math.random() * 5) + 2; // 2〜6
+          const a0 = Math.floor(Math.random() * 7) + 3; // 3〜9
+          const b1 = Math.floor(Math.random() * 4) + 1; // 1〜4
+          const minB0 = 10 - a0;
+          const b0 = Math.floor(Math.random() * (10 - minB0)) + minB0;
+          a = a1 * 10 + a0;
+          b = b1 * 10 + b0;
+          answer = a + b;
+          operator = "+";
+        } else if (type === 1) {
+          // 必ず繰り下がりがある 2桁 - 2桁
+          const a1 = Math.floor(Math.random() * 5) + 4; // 4〜8
+          const a0 = Math.floor(Math.random() * 8);     // 0〜7
+          const b1 = Math.floor(Math.random() * (a1 - 2)) + 1;
+          const minB0 = a0 + 1;
+          const b0 = Math.floor(Math.random() * (10 - minB0)) + minB0;
+          a = a1 * 10 + a0;
+          b = b1 * 10 + b0;
+          answer = a - b;
+          operator = "−";
+        } else {
+          // 暗算で頭を使う 2桁 × 1桁
+          a = Math.floor(Math.random() * 8) + 12; // 12〜19
+          b = Math.floor(Math.random() * 6) + 3;  // 3〜8
+          answer = a * b;
+          operator = "×";
+        }
+
+        currentAnswer = answer;
+        quizFormulaEl.textContent = `${a} ${operator} ${b} = ?`;
+
+        // 惜しいダミー選択肢を2つ生成（重複・負数なし）
+        const offsets = [-20, -10, -2, -1, 1, 2, 10, 20];
+        const choices = new Set([answer]);
+
+        while (choices.size < 3) {
+          const offset = offsets[Math.floor(Math.random() * offsets.length)];
+          const candidate = answer + offset;
+          if (candidate > 0) {
+            choices.add(candidate);
+          }
+        }
+
+        const shuffled = Array.from(choices).sort(() => Math.random() - 0.5);
+
+        choicesContainer.innerHTML = "";
+        shuffled.forEach((value) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-choice";
+          btn.textContent = String(value);
+          btn.addEventListener("click", () => handleChoiceClick(btn, value));
+          choicesContainer.appendChild(btn);
+        });
+      }
+
+      function handleChoiceClick(button, selectedValue) {
+        if (selectedValue === currentAnswer) {
+          // 正解：起床完了モードへ切り替え
+          isAwake = true;
+          document.body.classList.add("awake");
+          quizSection.classList.add("hidden");
+          awakeSection.classList.remove("hidden");
+          updateClockAndCountdown();
+        } else {
+          // 不正解：振動演出とメッセージ表示
+          button.classList.remove("wrong");
+          void button.offsetWidth; // アニメーション再トリガー
+          button.classList.add("wrong");
+          feedbackMsgEl.textContent = "おしい！落ち着いてもう一回タップしよう";
+        }
+      }
+
+      function resetToQuiz() {
+        isAwake = false;
+        document.body.classList.remove("awake");
+        awakeSection.classList.add("hidden");
+        quizSection.classList.remove("hidden");
+        generateQuiz();
+      }
+
+      function updateClockAndCountdown() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        nowTimeEl.textContent = `${hh}:${mm}:${ss}`;
+
+        if (!isAwake) return;
+
+        const targetTimeStr = formatTimeHM(targetMinutes);
+        const targetDate = new Date(now);
+        targetDate.setHours(Math.floor(targetMinutes / 60), targetMinutes % 60, 0, 0);
+
+        let diffMs = targetDate.getTime() - now.getTime();
+        let isTomorrow = false;
+
+        // 目標時刻を3時間以上過ぎている場合（昼や夜に確認した時など）は「明日の出発時間」として計算
+        if (diffMs < -3 * 60 * 60 * 1000) {
+          targetDate.setDate(targetDate.getDate() + 1);
+          diffMs = targetDate.getTime() - now.getTime();
+          isTomorrow = true;
+        }
+
+        limitMainEl.classList.remove("urgent", "caution");
+
+        if (diffMs <= 0) {
+          // 出発時間を過ぎている場合（〜3時間以内の寝坊）
+          const overdueSec = Math.floor(Math.abs(diffMs) / 1000);
+          const overdueMin = Math.floor(overdueSec / 60);
+          const remSec = overdueSec % 60;
+
+          limitLeadEl.textContent = `家を出る時間（${targetTimeStr}）を`;
+          limitMainEl.textContent = `${overdueMin}分 超過！`;
+          limitMainEl.classList.add("urgent");
+          limitSubEl.textContent = `急いで準備しよう！（${overdueMin}分${String(remSec).padStart(2, "0")}秒オーバー）`;
+        } else {
+          const totalSec = Math.floor(diffMs / 1000);
+          const totalMin = Math.floor(totalSec / 60);
+          const hours = Math.floor(totalMin / 60);
+          const mins = totalMin % 60;
+          const secs = totalSec % 60;
+
+          const prefix = isTomorrow ? "明日の" : "";
+          limitLeadEl.textContent = `家を出る時間（${prefix}${targetTimeStr}）まで`;
+
+          if (totalMin === 0) {
+            limitMainEl.textContent = "あと1分未満";
+            limitMainEl.classList.add("urgent");
+            limitSubEl.textContent = `残り ${secs}秒！今すぐ出発しよう`;
+          } else {
+            limitMainEl.textContent = `あと ${totalMin}分`;
+            if (totalMin < 15) {
+              limitMainEl.classList.add("urgent");
+            } else if (totalMin < 30) {
+              limitMainEl.classList.add("caution");
+            }
+            const hourText = hours > 0 ? `${hours}時間` : "";
+            limitSubEl.textContent = `詳細：あと ${hourText}${mins}分${String(secs).padStart(2, "0")}秒`;
+          }
+        }
+      }
+
+      btnMinus.addEventListener("click", () => adjustTarget(-10));
+      btnPlus.addEventListener("click", () => adjustTarget(10));
+      btnRetry.addEventListener("click", resetToQuiz);
+
+      // 初期化
+      updateTargetDisplay();
+      generateQuiz();
+      updateClockAndCountdown();
+      setInterval(updateClockAndCountdown, 1000);
+    })();
+  </script>
+</body>
+</html>
